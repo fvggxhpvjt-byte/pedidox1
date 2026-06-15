@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OrderFlow Pro - Panel Integral</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans relative">
+
+    <div id="vista-tracker-cliente" class="hidden min-h-screen bg-slate-100 items-center justify-center p-4">
+        <div class="bg-white p-6 md:p-8 rounded-3xl shadow-2xl max-w-lg w-full border-t-8 border-blue-600 relative overflow-hidden">
+            <h1 class="text-2xl font-black text-slate-800 mb-1 text-center">Seguimiento de Envío</h1>
+            <p id="track-negocio" class="text-center text-blue-600 font-bold text-lg mb-6 uppercase tracking-wider"></p>
+            
+            <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 mb-6 text-sm shadow-inner">
+                <div class="grid grid-cols-2 gap-2 mb-3 border-b border-slate-200 pb-3">
+                    <p class="text-slate-500 font-bold">Boleta N°:</p> <p class="text-right font-black text-slate-700" id="track-boleta"></p>
+                    <p class="text-slate-500 font-bold">Fecha Emisión:</p> <p class="text-right font-black text-slate-700" id="track-fecha"></p>
+                    <p class="text-slate-500 font-bold mt-2">Monto Total:</p> <p class="text-right font-black text-blue-700 text-xl mt-2" id="track-total"></p>
+                </div>
+                <div class="flex justify-between items-center bg-white p-4 rounded-xl border border-slate-200 shadow-sm mb-4">
+                    <span class="font-black text-slate-700">Estado Facturación:</span>
+                    <span id="track-pago-estado"></span>
+                </div>
+                <button onclick="descargarBoletaTracker()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-xl transition shadow-md flex justify-center items-center gap-2">
+                    📄 Descargar Comprobante Oficial
+                </button>
+            </div>
+            
+            <h3 class="font-black text-slate-800 mb-4 text-lg border-b pb-2">Ruta Logística</h3>
+            <div class="mt-2 px-2" id="contenedor-timeline"></div>
+            <p class="text-center text-xs text-slate-400 mt-8 font-mono">Potenciado por OrderFlow Pro</p>
+        </div>
+    </div>
+
+    <div id="app-interna" class="block">
+        
+        <nav class="bg-gradient-to-r from-blue-700 to-blue-900 text-white p-4 shadow-lg flex flex-col md:flex-row justify-between items-center gap-4 relative z-50">
+            <div class="flex justify-between items-center w-full md:w-auto">
+                <div class="flex items-center gap-3">
+                    <h1 id="navbar-nombre-empresa" class="text-xl font-black font-mono uppercase tracking-widest text-blue-50 drop-shadow-md">🚀 ORDERFLOW</h1>
+                    <div class="flex gap-2 items-center ml-2">
+                        <button onclick="abrirAjustes()" class="p-2.5 bg-blue-800/50 hover:bg-blue-800 rounded-full transition text-lg border border-blue-600 shadow-sm ml-2">⚙️</button>
+                        <button onclick="toggleNotificaciones()" class="relative p-2.5 bg-blue-800/50 hover:bg-blue-800 rounded-full transition shadow-sm border border-blue-600">
+                            🔔 <span id="badge-notif-global" class="hidden absolute top-0 right-0 bg-rose-500 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center transform translate-x-1 -translate-y-1 shadow-md border border-white">0</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex flex-wrap justify-center gap-1.5 w-full md:w-auto" id="botones-navegacion">
+                <button onclick="cambiarPantalla('pantalla-nuevo-pedido')" class="px-4 py-2 hover:bg-white/10 rounded-lg font-bold transition text-sm">✍ Ventas</button>
+                <button onclick="cambiarPantalla('pantalla-logistica')" class="px-4 py-2 hover:bg-white/10 rounded-lg font-bold transition text-sm">🚚 Logística</button>
+                <button onclick="cambiarPantalla('pantalla-productos')" class="px-4 py-2 hover:bg-white/10 rounded-lg font-bold transition text-sm">📦 Catálogo</button>
+                <button onclick="cambiarPantalla('pantalla-admin')" class="px-4 py-2 hover:bg-white/10 rounded-lg font-bold transition text-sm">💼 Admin</button>
+                <button onclick="cambiarPantalla('pantalla-clientes')" class="px-4 py-2 hover:bg-white/10 rounded-lg font-bold transition text-sm">👥 Clientes</button>
+                <button onclick="cambiarPantalla('pantalla-gastos')" class="px-4 py-2 hover:bg-white/10 rounded-lg font-bold transition text-sm">💸 Gastos</button>
+                <button onclick="cambiarPantalla('pantalla-metricas')" class="px-4 py-2 hover:bg-white/10 rounded-lg font-bold transition text-sm">📊 Métricas</button>
+                <button onclick="cambiarPantalla('pantalla-trakeo')" class="px-4 py-2 bg-yellow-400/10 border border-yellow-400 hover:bg-yellow-400 hover:text-slate-900 rounded-lg font-black transition text-sm text-yellow-300">🔍 Rastrear</button>
+            </div>
+
+            <div id="panel-notificaciones" class="notificaciones-panel">
+                <div class="p-4 bg-slate-100 border-b border-slate-200 font-black text-sm flex justify-between items-center text-slate-700">
+                    Centro de Alertas <button onclick="toggleNotificaciones()" class="text-slate-400 hover:text-rose-500 font-bold text-lg leading-none">✕</button>
+                </div>
+                <div id="lista-notificaciones" class="divide-y divide-slate-100"></div>
+            </div>
+        </nav>
+
+        <main class="max-w-7xl mx-auto p-4 md:p-6">
+            
+            <section id="pantalla-nuevo-pedido" class="hidden bg-white p-6 md:p-8 rounded-2xl shadow-sm border border-slate-200">
+                <h2 class="text-2xl font-black mb-6 text-slate-800 flex items-center gap-2">✍ Cargar Nuevo Pedido</h2>
+                
+                <div class="bg-slate-50 p-5 rounded-xl mb-6 grid grid-cols-1 md:grid-cols-4 gap-5 border border-slate-200 shadow-sm">
+                    <div>
+                        <label class="block text-xs font-black text-slate-500 uppercase mb-1.5 tracking-wider">Vendedor a cargo</label>
+                        <select id="pedido-vendedor" class="w-full p-3 bg-white border border-slate-300 rounded-lg outline-none font-bold text-slate-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm"></select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-black text-slate-500 uppercase mb-1.5 tracking-wider">Negocio o Cliente (Buscador)</label>
+                        <input list="lista-clientes-datalist" id="pedido-cliente-input" placeholder="Escribí para buscar cliente..." class="w-full p-3 bg-white border border-slate-300 rounded-lg outline-none font-black text-blue-700 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 shadow-sm placeholder-slate-400">
+                        <datalist id="lista-clientes-datalist"></datalist>
+                    </div>
+                    <div class="flex items-end">
+                        <button onclick="toggleFormNuevoCliente()" class="w-full bg-blue-50 text-blue-700 hover:bg-blue-100 font-black p-3 rounded-lg border border-blue-200 transition text-sm shadow-sm flex justify-center items-center gap-2">➕ Alta Rápida</button>
+                    </div>
+                </div>
+
+                <div id="form-rapido-cliente" class="hidden bg-blue-50/50 p-5 rounded-xl mb-6 grid grid-cols-1 md:grid-cols-4 gap-4 border border-blue-200 animar-aparicion shadow-inner">
+                    <div class="col-span-4 font-black text-blue-800 text-sm border-b border-blue-200 pb-2 uppercase tracking-wide">Ficha de Alta Express (Se autoguarda al cobrar):</div>
+                    <input type="text" id="nc-negocio" placeholder="Nombre Comercial (Boleta)" class="p-3 border border-slate-300 rounded-lg bg-white col-span-2 font-bold outline-none focus:border-blue-500">
+                    <input type="text" id="nc-responsable" placeholder="Responsable de Negocio (Interno)" class="p-3 border border-slate-300 rounded-lg bg-white col-span-2 outline-none focus:border-blue-500">
+                    <input type="text" id="nc-direccion" placeholder="Dirección Exacta" class="p-3 border border-slate-300 rounded-lg bg-white col-span-2 outline-none focus:border-blue-500">
+                    <input type="text" id="nc-barrio" placeholder="Barrio" class="p-3 border border-slate-300 rounded-lg bg-white outline-none focus:border-blue-500">
+                    <input type="text" id="nc-whatsapp" placeholder="WhatsApp (Ej: 549351...)" class="p-3 border border-slate-300 rounded-lg bg-white outline-none focus:border-blue-500">
+                    <input type="text" id="nc-horarios" placeholder="Horarios Comerciales (Ej: 9 a 18hs)" class="p-3 border border-slate-300 rounded-lg bg-white outline-none focus:border-blue-500">
+                    <div class="flex items-center gap-2">
+                        <label class="text-xs font-bold text-slate-500">Nacimiento:</label>
+                        <input type="date" id="nc-cumple" class="p-3 border border-slate-300 rounded-lg bg-white outline-none focus:border-blue-500 w-full text-sm font-semibold">
+                    </div>
+                </div>
+
+                <h3 class="font-black text-slate-700 mb-3 text-lg">Detalle de Artículos</h3>
+                <div class="contenedor-tabla mb-6 border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                    <table class="w-full text-left border-collapse bg-white">
+                        <thead class="bg-slate-800 text-white text-xs uppercase tracking-wider">
+                            <tr>
+                                <th class="p-3 w-1/4">Producto</th>
+                                <th class="p-3 w-1/5">Variedad</th>
+                                <th class="p-3 text-center w-1/12">Cant.</th>
+                                <th class="p-3 text-right w-1/5">Precio U. ($)</th>
+                                <th class="p-3 text-right w-1/6">Subtotal</th>
+                                <th class="p-3 text-center w-1/12">Quitar</th>
+                            </tr>
+                        </thead>
+                        <tbody id="detalle-pedido-body">
+                            </tbody>
+                        <tfoot class="bg-blue-50 border-t-2 border-blue-200 shadow-inner">
+                            <tr>
+                                <td class="p-2 align-middle">
+                                    <select id="add-prod" onchange="actualizarVarVenta()" class="w-full p-2.5 border border-blue-300 rounded-lg outline-none font-bold text-blue-800 bg-white shadow-sm focus:ring-2 focus:ring-blue-400">
+                                        <option value="">➕ Seleccionar Producto...</option>
+                                    </select>
+                                </td>
+                                <td class="p-2 align-middle">
+                                    <select id="add-var" class="w-full p-2.5 border border-slate-300 rounded-lg outline-none bg-white font-semibold text-slate-700 shadow-sm">
+                                        <option value="Única">Variedad</option>
+                                    </select>
+                                </td>
+                                <td class="p-2 text-center align-middle">
+                                    <input type="number" id="add-cant" value="1" min="1" class="w-20 p-2.5 border border-slate-300 text-center font-bold outline-none rounded-lg shadow-sm focus:ring-2 focus:ring-blue-400">
+                                </td>
+                                <td class="p-2 text-right" colspan="3">
+                                    <button onclick="agregarProductoCarritoLibre()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black p-2.5 rounded-lg transition shadow-md">➕ Agregar al Pedido</button>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="mb-6"><textarea id="pedido-descripcion" rows="2" class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 placeholder-slate-400 font-medium text-sm" placeholder="Notas adicionales para depósito o despacho (Opcional)..."></textarea></div>
+
+                <div class="border-t border-slate-200 pt-6 flex flex-col md:flex-row justify-between items-center gap-6">
+                    <select id="pedido-pago" class="p-4 border border-slate-300 rounded-xl font-black text-slate-700 bg-white shadow-sm outline-none focus:border-blue-500 w-full md:w-1/3">
+                        <option value="pendiente">⏳ Pago Pendiente</option>
+                        <option value="pagado efectivo">💵 Abonado (Efectivo)</option>
+                        <option value="pagado transferencia">🏦 Abonado (Transferencia)</option>
+                    </select>
+                    
+                    <div class="text-right w-full md:w-auto flex flex-col md:flex-row items-center gap-6">
+                        <div class="text-3xl font-black text-slate-800">Total: <span class="text-blue-700">$</span><span id="pedido-total-pantalla" class="text-blue-700">0</span></div>
+                        <button onclick="finalizarYGuardarPedido()" class="w-full md:w-auto bg-emerald-500 hover:bg-emerald-600 text-white font-black py-4 px-10 rounded-xl shadow-lg transition transform hover:-translate-y-1 text-lg">Finalizar Venta ✅</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="pantalla-trakeo" class="hidden bg-white p-6 md:p-8 rounded-2xl shadow-sm mb-10 border-t-8 border-yellow-400">
+                <h2 class="text-2xl font-black text-slate-800 mb-6">🔍 Rastrear Boleta Internamente</h2>
+                <div class="flex gap-2 max-w-md mb-8">
+                    <input type="text" id="input-track-interno" placeholder="Ej: BOL-XXXXXX" class="p-3 border border-slate-300 rounded-xl w-full font-black uppercase shadow-sm outline-none focus:border-yellow-500 focus:ring-2 focus:ring-yellow-200">
+                    <button onclick="buscarTrakeoInterno()" class="bg-yellow-500 hover:bg-yellow-600 text-white font-black px-6 rounded-xl shadow-md transition">Buscar</button>
+                </div>
+                <div id="resultado-trakeo-interno" class="hidden border border-slate-200 bg-slate-50 p-6 md:p-8 rounded-2xl max-w-lg shadow-inner">
+                    <div class="flex justify-between items-center mb-4 border-b border-slate-200 pb-3">
+                        <h3 id="ti-negocio" class="text-xl font-black text-blue-700"></h3>
+                        <button onclick="descargarBoletaTrackerInterno()" class="bg-blue-100 hover:bg-blue-200 text-blue-700 px-3 py-1.5 rounded-lg text-xs font-bold shadow-sm transition border border-blue-200">📄 Bajar PDF</button>
+                    </div>
+                    <div class="bg-white p-3 rounded-lg border border-slate-200 shadow-sm mb-4 flex justify-between items-center">
+                        <span class="font-bold text-slate-600 text-sm">Estado Pago:</span>
+                        <span id="ti-pago-estado"></span>
+                    </div>
+                    <div id="ti-timeline" class="px-2 mt-4"></div>
+                </div>
+            </section>
+
+            <section id="pantalla-logistica" class="hidden">
+                <h2 class="text-2xl font-black text-slate-800 mb-6">Operaciones Logísticas</h2>
+                
+                <div class="bg-white p-6 rounded-2xl shadow-sm mb-8 border-t-4 border-yellow-400">
+                    <h3 class="text-xl font-black text-slate-700 mb-4">📦 Pedidos para Armar (<span id="contador-armar">0</span>)</h3>
+                    <div class="contenedor-tabla">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead><tr class="bg-slate-100 text-slate-600 uppercase tracking-wider text-xs"><th class="p-4 rounded-tl-lg">Boleta</th><th class="p-4">Negocio</th><th class="p-4">Detalle</th><th class="p-4 text-center">Estado</th><th class="p-4 text-center rounded-tr-lg">PDF Logística</th></tr></thead>
+                            <tbody id="tabla-para-armar-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm mb-8 border-t-4 border-blue-500">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-4">
+                        <h3 class="text-xl font-black text-slate-700">🚚 Vehículos En Camino (<span id="contador-listo">0</span>)</h3>
+                        <button onclick="armarRutaMaps()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl shadow-md transition">🗺️ Ver Mapa de Entregas</button>
+                    </div>
+                    <div class="contenedor-tabla">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead><tr class="bg-slate-100 text-slate-600 uppercase tracking-wider text-xs"><th class="p-4 rounded-tl-lg">Boleta</th><th class="p-4">Destino</th><th class="p-4 text-center">Estado Operativo</th><th class="p-4 text-center rounded-tr-lg">PDF Logística</th></tr></thead>
+                            <tbody id="tabla-listo-entrega-body"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <section id="pantalla-productos" class="hidden bg-white p-6 rounded-2xl shadow-sm mb-10">
+                <div class="flex flex-col md:flex-row justify-between mb-6 gap-4">
+                    <h2 class="text-2xl font-black text-slate-800">Catálogo y Precios</h2>
+                    <div class="flex gap-2 w-full md:w-auto">
+                        <input type="text" id="buscador-catalogo" onkeyup="renderizarProductosParaEdicion()" placeholder="🔍 Buscar producto..." class="p-3 border border-slate-300 rounded-xl w-full md:w-72 outline-none focus:border-blue-500 font-medium shadow-sm">
+                        <button onclick="guardarTodosLosProductos()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-6 py-3 rounded-xl font-black shadow-md transition">💾 Guardar Lista</button>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 p-5 rounded-xl mb-6 grid grid-cols-1 md:grid-cols-5 gap-4 border border-slate-200 shadow-sm items-end">
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">Nuevo Producto (Nombre)</label>
+                        <input type="text" id="np-nombre" class="w-full p-2.5 border border-slate-300 rounded-lg outline-none font-bold text-slate-700 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">Costo Neto ($)</label>
+                        <input type="number" id="np-costo" class="w-full p-2.5 border border-slate-300 rounded-lg outline-none font-bold text-slate-700 focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">Precio Venta ($)</label>
+                        <input type="number" id="np-precio" class="w-full p-2.5 border border-slate-300 rounded-lg outline-none font-bold text-blue-700 focus:border-blue-500 bg-blue-50">
+                    </div>
+                    <div>
+                        <button onclick="crearNuevoProducto()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-2.5 rounded-lg shadow transition flex justify-center items-center gap-2">➕ Agregar</button>
+                    </div>
+                    <div class="md:col-span-5 mt-1">
+                        <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">Variedades Opcionales (Separar con comas, ej: Talle S, Talle M)</label>
+                        <input type="text" id="np-variedades" class="w-full p-2.5 border border-slate-300 rounded-lg outline-none font-medium text-slate-700 focus:border-blue-500">
+                    </div>
+                </div>
+
+                <div class="contenedor-tabla border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+                    <table class="w-full text-left border-collapse"><thead class="bg-slate-800 text-white text-xs uppercase tracking-wider"><tr><th class="p-4">Producto</th><th class="p-4 text-right">Costo Neto ($)</th><th class="p-4 text-right">Precio Venta ($)</th><th class="p-4 text-center">Límite Mín (+10%)</th><th class="p-4 text-center">Eliminar</th></tr></thead><tbody id="tabla-productos-lista"></tbody></table>
+                </div>
+            </section>
+            
+            <section id="pantalla-admin" class="hidden bg-white p-6 rounded-2xl shadow-sm">
+                <h2 class="text-2xl font-black text-slate-800 mb-6">Auditoría de Ventas y Cobranzas</h2>
+                <div class="bg-slate-50 p-5 rounded-xl mb-6 grid grid-cols-1 md:grid-cols-4 gap-5 border border-slate-200 shadow-sm">
+                    <div><label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">Buscar Transacción</label><input type="text" id="admin-busqueda-cliente" onkeyup="filtrarVentasAdmin()" class="w-full p-3 border border-slate-300 rounded-lg outline-none focus:border-blue-500 font-bold" placeholder="Negocio o boleta..."></div>
+                    <div>
+                        <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1.5">Período de Tiempo</label>
+                        <select id="admin-filtro-fecha" onchange="manejarFiltrosExtra('admin')" class="w-full p-3 border border-slate-300 rounded-lg outline-none font-black text-slate-700 focus:border-blue-500">
+                            <option value="todo">Histórico Completo</option><option value="hoy">Hoy</option><option value="semana">Últimos 7 días</option><option value="mes" selected>Mes Actual</option><option value="dia">Día Específico</option><option value="rango">Rango de Fechas</option>
+                        </select>
+                    </div>
+                    <div id="admin-fecha-unica-div" class="hidden md:col-span-2 items-end"><input type="date" id="admin-fecha-unica-input" onchange="filtrarVentasAdmin()" class="w-full p-3 border border-slate-300 rounded-lg shadow-sm outline-none font-bold text-slate-600 focus:border-blue-500"></div>
+                    <div id="admin-rango-div" class="hidden md:col-span-2 items-end gap-3"><input type="date" id="admin-fecha-ini" onchange="filtrarVentasAdmin()" class="w-full p-3 border border-slate-300 rounded-lg shadow-sm outline-none font-bold text-slate-600 focus:border-blue-500"><span class="font-black text-slate-400 mb-3">a</span><input type="date" id="admin-fecha-fin" onchange="filtrarVentasAdmin()" class="w-full p-3 border border-slate-300 rounded-lg shadow-sm outline-none font-bold text-slate-600 focus:border-blue-500"></div>
+                </div>
+                <div class="contenedor-tabla border border-slate-200 rounded-xl overflow-hidden shadow-sm"><table class="w-full text-left border-collapse text-sm"><thead class="bg-slate-800 text-white uppercase tracking-wider text-xs"><tr><th class="p-4">Boleta / Fecha</th><th class="p-4">Negocio Comercial</th><th class="p-4">Vendedor</th><th class="p-4">Auditoría de Pagos</th><th class="p-4 text-right">Total Final</th></tr></thead><tbody id="tabla-admin-ventas"></tbody></table></div>
+            </section>
+            
+            <section id="pantalla-clientes" class="hidden bg-white p-6 rounded-2xl shadow-sm mb-10">
+                <div class="flex flex-col md:flex-row justify-between mb-6 gap-4">
+                    <h2 class="text-2xl font-black text-slate-800">Directorio de Clientes</h2>
+                    <div class="flex gap-2 w-full md:w-auto">
+                        <input type="text" id="buscador-clientes-directorio" onkeyup="filtrarYOrdenarClientes()" placeholder="🔍 Buscar negocio o persona..." class="p-3 border border-slate-300 rounded-xl w-full md:w-80 outline-none focus:border-blue-500 font-medium shadow-sm">
+                        <select id="filtro-clientes" onchange="filtrarYOrdenarClientes()" class="p-3 border border-slate-300 rounded-xl bg-slate-50 font-black outline-none focus:border-blue-500 text-slate-600 shadow-sm">
+                            <option value="az">Alfabético A-Z</option><option value="nuevo">Compra Más Reciente</option><option value="viejo">Compra Más Lejana</option>
+                        </select>
+                        <button onclick="abrirModalNuevoClienteDirectorio()" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 rounded-xl font-bold shadow-md transition whitespace-nowrap">➕ Nuevo Cliente</button>
+                    </div>
+                </div>
+                <div class="contenedor-tabla border border-slate-200 rounded-xl overflow-hidden shadow-sm"><table class="w-full text-left border-collapse text-sm"><thead class="bg-slate-100 text-slate-600 uppercase tracking-wider text-xs"><tr><th class="p-4">Negocio Comercial</th><th class="p-4">Contacto (Interno)</th><th class="p-4">Barrio</th><th class="p-4 text-center">Última Compra</th><th class="p-4 text-center">Acciones y Fichas</th></tr></thead><tbody id="tabla-clientes-directorio"></tbody></table></div>
+            </section>
+            
+            <section id="pantalla-gastos" class="hidden bg-white p-6 rounded-2xl shadow-sm mb-10 border-t-8 border-rose-500">
+                <h2 class="text-2xl font-black text-slate-800 mb-6">💸 Registro de Egresos</h2>
+                <div class="bg-rose-50 p-5 rounded-xl mb-8 grid grid-cols-1 md:grid-cols-4 gap-5 border border-rose-200 items-end shadow-sm">
+                    <div class="md:col-span-2"><label class="block text-xs font-black text-rose-700 uppercase tracking-wider mb-1.5">Descripción del Egreso</label><input type="text" id="gasto-desc" placeholder="Ej: Nafta, Insumos..." class="w-full p-3 border border-rose-200 rounded-lg outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 bg-white font-medium"></div>
+                    <div><label class="block text-xs font-black text-rose-700 uppercase tracking-wider mb-1.5">Monto gastado ($)</label><input type="number" id="gasto-monto" placeholder="0" class="w-full p-3 border border-rose-300 font-black text-rose-700 rounded-lg outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 bg-white text-lg shadow-inner"></div>
+                    <div><button onclick="agregarGasto()" class="w-full bg-rose-600 hover:bg-rose-700 text-white font-black py-3 rounded-lg shadow-md transition transform hover:-translate-y-1">Registrar Gasto ➖</button></div>
+                </div>
+
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-sm">
+                    <h3 class="font-black text-slate-700 text-lg">Historial Analítico de Egresos</h3>
+                    <div class="flex flex-wrap gap-2 items-center">
+                        <select id="filtro-fecha-gastos" onchange="manejarFiltrosExtra('gastos')" class="p-2 border border-slate-300 rounded-lg font-bold outline-none text-sm bg-white text-slate-700 shadow-sm">
+                            <option value="nada">Ocultar Datos (Nada)</option><option value="todo">Histórico Completo</option><option value="hoy">Hoy</option><option value="mes" selected>Este Mes</option><option value="dia">Día Específico</option><option value="rango">Rango de Fechas</option>
+                        </select>
+                        <div id="gasto-fecha-unica-div" class="hidden"><input type="date" id="gasto-fecha-unica-input" onchange="renderizarGastos()" class="p-2 border border-slate-300 rounded-lg text-sm font-bold text-slate-600 shadow-sm"></div>
+                        <div id="gasto-rango-div" class="hidden gap-2 items-center">
+                            <input type="date" id="gasto-fecha-ini" onchange="renderizarGastos()" class="p-2 border border-slate-300 rounded-lg text-sm font-bold text-slate-600 shadow-sm"><span class="font-black text-slate-400">a</span><input type="date" id="gasto-fecha-fin" onchange="renderizarGastos()" class="p-2 border border-slate-300 rounded-lg text-sm font-bold text-slate-600 shadow-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="contenedor-tabla border border-slate-200 rounded-xl overflow-hidden shadow-sm"><table class="w-full text-left border-collapse text-sm"><thead class="bg-slate-100 text-slate-600 uppercase tracking-wider text-xs"><tr><th class="p-4">Fecha</th><th class="p-4">Descripción</th><th class="p-4 text-right">Monto</th></tr></thead><tbody id="tabla-gastos-body"></tbody></table></div>
+                <div class="text-right text-2xl font-black text-rose-600 mt-6 bg-rose-50 inline-block float-right p-4 rounded-xl border border-rose-100 shadow-sm">Total Egresos: $<span id="total-gastos-pantalla">0</span></div><div class="clear-both"></div>
+            </section>
+            
+            <section id="pantalla-metricas" class="hidden bg-white p-6 rounded-2xl shadow-sm mb-10 border-t-8 border-emerald-500">
+                
+                <div class="mb-12">
+                    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-6 bg-slate-50 p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <h2 class="text-2xl font-black text-slate-800">Rendimiento Comercial Analítico</h2>
+                        <div class="flex flex-col md:flex-row flex-wrap gap-4 items-end mt-4 lg:mt-0">
+                            <div>
+                                <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1">Filtro Vendedor:</label>
+                                <select id="filtro-vendedor-metricas" onchange="renderizarMétricasYGraficos()" class="p-2.5 border border-slate-300 rounded-lg font-black text-slate-700 outline-none shadow-sm bg-white min-w-[150px] focus:border-blue-500"></select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1">Período de Análisis:</label>
+                                <select id="filtro-rendimiento-fecha" onchange="manejarFiltrosExtra('rendimiento')" class="p-2.5 border border-slate-300 rounded-lg font-black text-blue-700 outline-none shadow-sm bg-white focus:border-blue-500">
+                                    <option value="nada">Ocultar Datos (Nada)</option><option value="todo">Histórico Completo</option><option value="hoy">Hoy</option><option value="semana">Últimos 7 días</option><option value="mes" selected>Mes Actual</option><option value="dia">Día Específico</option><option value="rango">Rango de Fechas</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1">Comparar Contra:</label>
+                                <select id="filtro-rendimiento-comparar" onchange="manejarFiltrosExtra('rendimientocomp')" class="p-2.5 border border-slate-300 rounded-lg font-black text-indigo-700 outline-none shadow-sm bg-white focus:border-indigo-500">
+                                    <option value="ninguno">Sin Comparación</option><option value="todo">Histórico Completo</option><option value="hoy">Hoy</option><option value="semana_anterior">Semana Anterior</option><option value="mes_anterior">Mes Anterior</option><option value="dia">Día Específico</option><option value="rango">Rango de Fechas</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="rendimiento-fecha-unica-div" class="flex flex-wrap gap-2 mb-2 hidden"><input type="date" id="rendimiento-fecha-unica-input" onchange="renderizarMétricasYGraficos()" class="p-2.5 border border-slate-300 rounded-lg text-sm font-bold shadow-sm text-slate-600 focus:border-blue-500"></div>
+                    <div id="rendimiento-rango-div" class="flex flex-wrap gap-2 mb-2 hidden items-center"><span class="font-bold text-xs uppercase text-slate-400">Análisis:</span><input type="date" id="rendimiento-fecha-ini" onchange="renderizarMétricasYGraficos()" class="p-2.5 border border-slate-300 rounded-lg text-sm font-bold shadow-sm text-slate-600 focus:border-blue-500"><span class="font-black text-slate-400">a</span><input type="date" id="rendimiento-fecha-fin" onchange="renderizarMétricasYGraficos()" class="p-2.5 border border-slate-300 rounded-lg text-sm font-bold shadow-sm text-slate-600 focus:border-blue-500"></div>
+                    
+                    <div id="rendimientocomp-fecha-unica-div" class="flex flex-wrap gap-2 mb-6 hidden"><input type="date" id="rendimientocomp-fecha-unica-input" onchange="renderizarMétricasYGraficos()" class="p-2.5 border border-indigo-300 rounded-lg text-sm font-bold shadow-sm text-indigo-600 focus:border-indigo-500"></div>
+                    <div id="rendimientocomp-rango-div" class="flex flex-wrap gap-2 mb-6 hidden items-center"><span class="font-bold text-xs uppercase text-indigo-400">Comparativa:</span><input type="date" id="rendimientocomp-fecha-ini" onchange="renderizarMétricasYGraficos()" class="p-2.5 border border-indigo-300 rounded-lg text-sm font-bold shadow-sm text-indigo-600 focus:border-indigo-500"><span class="font-black text-indigo-400">a</span><input type="date" id="rendimientocomp-fecha-fin" onchange="renderizarMétricasYGraficos()" class="p-2.5 border border-indigo-300 rounded-lg text-sm font-bold shadow-sm text-indigo-600 focus:border-indigo-500"></div>
+
+                    <div id="contenedor-tarjetas-rendimiento" class="grid grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
+                        <div class="bg-blue-50 p-4 rounded-2xl border border-blue-100 shadow-sm transition tooltip">
+                            <p class="text-[10px] font-black text-blue-600 uppercase tracking-widest mb-1">Ventas</p><h3 class="text-2xl font-black text-blue-800" id="metrica-cant-ventas">0</h3>
+                            <span class="tooltip-text" id="tt-ventas">Detalle oculto</span>
+                        </div>
+                        <div class="bg-violet-50 p-4 rounded-2xl border border-violet-100 shadow-sm transition tooltip">
+                            <p class="text-[10px] font-black text-violet-600 uppercase tracking-widest mb-1">Clientes</p><h3 class="text-2xl font-black text-violet-800" id="metrica-cant-clientes">0</h3>
+                            <span class="tooltip-text" id="tt-clientes">Detalle oculto</span>
+                        </div>
+                        <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-100 shadow-sm transition tooltip">
+                            <p class="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-1">Cobrado</p><h3 class="text-xl font-black text-emerald-800" id="metrica-cobrado">$0</h3>
+                            <span class="tooltip-text" id="tt-cobrado">Detalle oculto</span>
+                        </div>
+                        <div class="bg-amber-50 p-4 rounded-2xl border border-amber-100 shadow-sm transition tooltip">
+                            <p class="text-[10px] font-black text-amber-600 uppercase tracking-widest mb-1">X Cobrar</p><h3 class="text-xl font-black text-amber-800" id="metrica-por-cobrar">$0</h3>
+                            <span class="tooltip-text" id="tt-pendiente">Detalle oculto</span>
+                        </div>
+                        <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100 shadow-sm transition tooltip">
+                            <p class="text-[10px] font-black text-indigo-600 uppercase tracking-widest mb-1">Ticket Prom.</p><h3 class="text-xl font-black text-indigo-800" id="metrica-ticket">$0</h3>
+                            <span class="tooltip-text">Promedio de gasto por cada venta facturada en el periodo seleccionado.</span>
+                        </div>
+                        <div class="bg-teal-50 p-4 rounded-2xl border border-teal-100 shadow-sm transition tooltip">
+                            <p class="text-[10px] font-black text-teal-600 uppercase tracking-widest mb-1">Comisión Generada</p><h3 class="text-xl font-black text-teal-800" id="metrica-comision">$0</h3>
+                            <span class="tooltip-text" id="tt-comision">Se calcula aplicando el porcentaje al Dinero Cobrado de cada venta.</span>
+                        </div>
+                    </div>
+
+                    <div id="contenedor-tabla-comparacion" class="hidden contenedor-tabla border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-6">
+                        <table class="w-full text-left border-collapse text-sm bg-white"><thead class="bg-indigo-900 text-white uppercase tracking-wider text-xs"><tr><th class="p-4">Métrica Analizada</th><th class="p-4 text-right">Periodo Actual</th><th class="p-4 text-right">Periodo Comparado</th><th class="p-4 text-right">Variación / Crecimiento</th></tr></thead><tbody id="tabla-comparacion-body"></tbody></table>
+                    </div>
+
+                    <div id="contenedor-graficos-rendimiento" class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-6">
+                        <div class="border border-slate-200 p-6 rounded-2xl shadow-sm bg-white"><canvas id="graficoTopProductos"></canvas></div>
+                        <div class="border border-slate-200 p-6 rounded-2xl shadow-sm bg-white"><canvas id="graficoVendedoresRendimiento"></canvas></div>
+                    </div>
+                </div>
+
+                <div id="seccion-balance-global" class="mb-6 border-t-2 border-slate-200 pt-10 block">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 bg-slate-50 p-5 rounded-xl border border-slate-200 shadow-sm">
+                        <h2 class="text-2xl font-black text-slate-800">Balance Global de la Empresa</h2>
+                        <div class="flex flex-col md:flex-row flex-wrap gap-4 items-end mt-4 md:mt-0">
+                            <div><label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1">Período General:</label><select id="filtro-balance-fecha" onchange="manejarFiltrosExtra('balance')" class="p-2.5 border border-slate-300 rounded-lg font-black text-emerald-700 outline-none shadow-sm bg-white focus:border-emerald-500"><option value="nada">Ocultar Datos (Nada)</option><option value="todo">Histórico Completo</option><option value="hoy">Hoy</option><option value="semana">Últimos 7 días</option><option value="mes" selected>Mes Actual</option><option value="dia">Día Específico</option><option value="rango">Rango de Fechas</option></select></div>
+                            <div><label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-1">Comparar Contra:</label><select id="filtro-balance-comparar" onchange="manejarFiltrosExtra('balancecomp')" class="p-2.5 border border-slate-300 rounded-lg font-black text-indigo-700 outline-none shadow-sm bg-white focus:border-indigo-500"><option value="ninguno">Sin Comparación</option><option value="todo">Histórico Completo</option><option value="hoy">Hoy</option><option value="semana_anterior">Semana Anterior</option><option value="mes_anterior">Mes Anterior</option><option value="dia">Día Específico</option><option value="rango">Rango de Fechas</option></select></div>
+                        </div>
+                    </div>
+
+                    <div id="balance-fecha-unica-div" class="flex flex-wrap gap-2 mb-2 hidden"><input type="date" id="balance-fecha-unica-input" onchange="renderizarMétricasYGraficos()" class="p-2.5 border border-slate-300 rounded-lg text-sm font-bold shadow-sm text-slate-600 focus:border-emerald-500"></div>
+                    <div id="balance-rango-div" class="flex flex-wrap gap-2 mb-2 hidden items-center"><span class="font-bold text-xs uppercase text-slate-400">Análisis:</span><input type="date" id="balance-fecha-ini" onchange="renderizarMétricasYGraficos()" class="p-2.5 border border-slate-300 rounded-lg text-sm font-bold shadow-sm text-slate-600 focus:border-emerald-500"><span class="font-black text-slate-400">a</span><input type="date" id="balance-fecha-fin" onchange="renderizarMétricasYGraficos()" class="p-2.5 border border-slate-300 rounded-lg text-sm font-bold shadow-sm text-slate-600 focus:border-emerald-500"></div>
+                    <div id="balancecomp-fecha-unica-div" class="flex flex-wrap gap-2 mb-6 hidden"><input type="date" id="balancecomp-fecha-unica-input" onchange="renderizarMétricasYGraficos()" class="p-2.5 border border-indigo-300 rounded-lg text-sm font-bold shadow-sm text-indigo-600 focus:border-indigo-500"></div>
+                    <div id="balancecomp-rango-div" class="flex flex-wrap gap-2 mb-6 hidden items-center"><span class="font-bold text-xs uppercase text-indigo-400">Comparativa:</span><input type="date" id="balancecomp-fecha-ini" onchange="renderizarMétricasYGraficos()" class="p-2.5 border border-indigo-300 rounded-lg text-sm font-bold shadow-sm text-indigo-600 focus:border-indigo-500"><span class="font-black text-indigo-400">a</span><input type="date" id="balancecomp-fecha-fin" onchange="renderizarMétricasYGraficos()" class="p-2.5 border border-indigo-300 rounded-lg text-sm font-bold shadow-sm text-indigo-600 focus:border-indigo-500"></div>
+
+                    <div id="contenedor-tarjetas-balance" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-emerald-500 p-6 rounded-2xl shadow-md text-white"><p class="text-xs font-black text-emerald-100 uppercase tracking-widest mb-2">Ingresos Brutos Globales</p><h3 class="text-4xl font-black" id="metrica-ingresos">$0</h3></div>
+                        <div class="bg-rose-500 p-6 rounded-2xl shadow-md text-white"><p class="text-xs font-black text-rose-100 uppercase tracking-widest mb-2">Gastos Operativos Globales</p><h3 class="text-4xl font-black" id="metrica-egresos">$0</h3></div>
+                        <div class="bg-slate-800 p-6 rounded-2xl shadow-lg border-2 border-slate-900 text-white relative overflow-hidden"><div class="absolute -right-4 -top-4 opacity-10 text-8xl">💎</div><p class="text-xs font-black text-blue-300 uppercase tracking-widest mb-2 relative z-10">Balance Neto Disponible</p><h3 class="text-4xl font-black text-white relative z-10" id="metrica-neto">$0</h3></div>
+                    </div>
+
+                    <div id="contenedor-tabla-comparacion-balance" class="hidden contenedor-tabla border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-10"><table class="w-full text-left border-collapse text-sm bg-white"><thead class="bg-slate-900 text-white uppercase tracking-wider text-xs"><tr><th class="p-4">Concepto Global</th><th class="p-4 text-right">Periodo Actual</th><th class="p-4 text-right">Periodo Comparado</th><th class="p-4 text-right">Variación de Crecimiento</th></tr></thead><tbody id="tabla-comparacion-balance-body"></tbody></table></div>
+                    
+                    <div id="panel-graficos-balance" class="grid grid-cols-1 gap-8">
+                        <div class="border border-slate-200 p-6 rounded-2xl shadow-sm bg-white"><canvas id="graficoVentasBalance"></canvas></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <div id="modal-nuevo-cliente-directorio" class="modal-fondo hidden">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl max-w-md w-full m-4 relative border-t-8 border-blue-600 max-h-[90vh] overflow-y-auto">
+            <button onclick="cerrarModalNuevoClienteDir()" class="absolute top-5 right-5 text-slate-400 font-black hover:text-rose-500 text-2xl transition">✕</button>
+            <h3 class="text-2xl font-black text-slate-800 mb-6 border-b border-slate-100 pb-4">👤 Nuevo Cliente</h3>
+            <div class="space-y-4">
+                <input type="text" id="ncd-negocio" placeholder="Nombre Comercial *" class="w-full p-3 border border-slate-300 rounded-xl bg-slate-50 font-bold outline-none focus:border-blue-500">
+                <input type="text" id="ncd-responsable" placeholder="Responsable / Dueño" class="w-full p-3 border border-slate-300 rounded-xl bg-slate-50 outline-none focus:border-blue-500">
+                <input type="text" id="ncd-direccion" placeholder="Dirección Exacta" class="w-full p-3 border border-slate-300 rounded-xl bg-slate-50 outline-none focus:border-blue-500">
+                <input type="text" id="ncd-barrio" placeholder="Barrio" class="w-full p-3 border border-slate-300 rounded-xl bg-slate-50 outline-none focus:border-blue-500">
+                <input type="text" id="ncd-whatsapp" placeholder="WhatsApp (549...)" class="w-full p-3 border border-slate-300 rounded-xl bg-slate-50 outline-none focus:border-blue-500">
+                <input type="text" id="ncd-horarios" placeholder="Horarios Comerciales (Ej: 9 a 18hs)" class="w-full p-3 border border-slate-300 rounded-xl bg-slate-50 outline-none focus:border-blue-500">
+                <div class="grid grid-cols-2 gap-4">
+                    <div><label class="block text-xs font-bold text-slate-500 mb-1">Nacimiento</label><input type="date" id="ncd-cumple" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 outline-none focus:border-blue-500 text-sm"></div>
+                    <div><label class="block text-xs font-bold text-slate-500 mb-1">Crédito (Días)</label><input type="number" id="ncd-credito" placeholder="Defecto: 7" class="w-full p-2.5 border border-slate-300 rounded-xl bg-slate-50 outline-none focus:border-blue-500 text-sm font-bold"></div>
+                </div>
+            </div>
+            <button onclick="guardarNuevoClienteDir()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-xl mt-8 shadow-lg transition">Guardar Cliente ✅</button>
+        </div>
+    </div>
+
+    <div id="modal-ajustes" class="modal-fondo hidden">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl max-w-4xl w-full m-4 relative border-t-8 border-slate-800 max-h-[90vh] flex flex-col">
+            <div class="flex justify-between items-center mb-6 border-b border-slate-100 pb-4">
+                <h3 class="text-2xl font-black text-slate-800">⚙️ Configuración y Panel de Control</h3>
+                <button onclick="cerrarModalAjustes()" class="text-slate-400 font-black hover:text-rose-500 text-2xl transition">✕</button>
+            </div>
+
+            <div class="flex gap-2 mb-6 bg-slate-100 p-2 rounded-xl">
+                <button onclick="switchTabAjustes('empresa')" id="tab-btn-empresa" class="flex-1 py-2 font-bold text-sm rounded-lg bg-white shadow-sm text-blue-700 transition">🏢 Datos de Empresa</button>
+                <button onclick="switchTabAjustes('usuarios')" id="tab-btn-usuarios" class="flex-1 py-2 font-bold text-sm rounded-lg text-slate-500 hover:bg-slate-200 transition">👥 Gestión de Personal</button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto pr-2">
+                <div id="tab-content-empresa" class="space-y-4 block">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div><label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-2">Nombre Comercial a Imprimir</label><input type="text" id="ajuste-nombre" class="w-full p-3 border border-slate-300 rounded-xl bg-slate-50 font-black text-blue-700 outline-none focus:border-blue-500 shadow-inner"></div>
+                        <div><label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-2">Teléfono Público</label><input type="text" id="ajuste-tel" class="w-full p-3 border border-slate-300 rounded-xl bg-slate-50 outline-none focus:border-blue-500 font-bold text-slate-700 shadow-inner"></div>
+                        <div class="md:col-span-2"><label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-2">Dirección Base (Galpón/Local)</label><input type="text" id="ajuste-dir" class="w-full p-3 border border-slate-300 rounded-xl bg-slate-50 outline-none focus:border-blue-500 font-bold text-slate-700 shadow-inner"></div>
+                        
+                        <div class="md:col-span-2 pt-4 border-t border-slate-100 mt-2">
+                            <label class="block text-xs font-black text-slate-500 uppercase tracking-wider mb-3">Sello Comercial (Logo)</label>
+                            <input type="file" id="ajuste-logo-input" accept="image/*" class="w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-6 file:rounded-xl file:border-0 file:text-sm file:font-black file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer transition">
+                            <div class="mt-4 flex justify-center bg-slate-50 rounded-xl p-3 min-h-[80px] border-2 border-dashed border-slate-300"><img id="preview-logo" src="" class="hidden shadow-md"></div>
+                        </div>
+                    </div>
+                    <button onclick="guardarAjustesEmpresa()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-black py-4 rounded-xl mt-4 shadow-lg text-lg transition">Guardar Empresa 💾</button>
+                </div>
+
+                <div id="tab-content-usuarios" class="hidden">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 class="font-black text-slate-700 text-lg">Personal Registrado</h4>
+                        <button onclick="limpiarFormularioVendedor()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-bold shadow-sm transition">➕ Nuevo Vendedor</button>
+                    </div>
+
+                    <div class="contenedor-tabla border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-8">
+                        <table class="w-full text-left border-collapse text-sm bg-white">
+                            <thead class="bg-slate-100 text-slate-600 uppercase tracking-wider text-xs">
+                                <tr><th class="p-3">Nombre del Vendedor</th><th class="p-3 text-center">Comisión Asignada</th><th class="p-3 text-center">Acción</th></tr>
+                            </thead>
+                            <tbody id="tabla-usuarios-body"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="bg-slate-50 p-5 rounded-xl border border-slate-200 shadow-inner">
+                        <h4 class="font-black text-blue-700 mb-4 border-b border-slate-200 pb-2" id="titulo-form-usuario">Crear/Editar Vendedor</h4>
+                        <input type="hidden" id="form-user-id">
+                        
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                            <div><label class="block text-xs font-bold text-slate-500 mb-1">Nombre Real</label><input type="text" id="form-user-nombre" class="w-full p-2.5 border border-slate-300 rounded-lg outline-none font-bold focus:border-blue-500"></div>
+                            <div><label class="block text-xs font-bold text-slate-500 mb-1">Comisión (%)</label><input type="number" id="form-user-comision" class="w-full p-2.5 border border-slate-300 rounded-lg outline-none font-bold text-blue-700 focus:border-blue-500"></div>
+                        </div>
+
+                        <button onclick="guardarVendedorBackend()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-3 rounded-lg shadow-md transition">💾 Guardar Vendedor en Sistema</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-cliente" class="modal-fondo hidden">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl max-w-md w-full m-4 relative border-t-8 border-blue-600 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-4 border-b border-slate-100 pb-4">
+                <div class="w-full pr-4">
+                    <div class="flex justify-between items-center w-full">
+                        <input type="text" id="mc-negocio" class="text-2xl font-black text-blue-700 mb-1 w-full bg-transparent outline-none border-none input-editable" readonly>
+                        <button onclick="habilitarEdicionCliente()" id="btn-editar-cliente" class="text-xl hover:scale-110 transition ml-2 bg-slate-100 p-2 rounded-full shadow-sm" title="Editar Cliente">✏️</button>
+                    </div>
+                    <input type="text" id="mc-responsable" class="text-sm font-black text-slate-400 uppercase tracking-wider w-full bg-transparent outline-none border-none input-editable mt-1" readonly>
+                </div>
+                <button onclick="cerrarModal()" class="text-slate-400 font-black hover:text-rose-500 text-2xl transition">✕</button>
+            </div>
+            
+            <input type="hidden" id="mc-negocio-original">
+            
+            <div class="space-y-3 my-6 text-sm bg-slate-50 p-4 rounded-xl border border-slate-200 shadow-inner">
+                <p class="flex items-center gap-3"><span class="text-xl">📍</span> <strong class="text-slate-700 w-24">Dirección:</strong> <input type="text" id="mc-dir" class="font-semibold text-slate-600 w-full bg-transparent outline-none border-none input-editable" readonly></p>
+                <p class="flex items-center gap-3"><span class="text-xl">🏘️</span> <strong class="text-slate-700 w-24">Barrio:</strong> <input type="text" id="mc-barrio" class="font-semibold text-slate-600 w-full bg-transparent outline-none border-none input-editable" readonly></p>
+                <p class="flex items-center gap-3"><span class="text-xl">🕒</span> <strong class="text-slate-700 w-24">Horarios:</strong> <input type="text" id="mc-horarios" class="font-semibold text-slate-600 w-full bg-transparent outline-none border-none input-editable" readonly></p>
+                <p class="flex items-center gap-3"><span class="text-xl">📱</span> <strong class="text-slate-700 w-24">WhatsApp:</strong> <input type="text" id="mc-whatsapp-text" class="font-semibold text-slate-600 w-full bg-transparent outline-none border-none input-editable" readonly></p>
+                <p class="flex items-center gap-3"><span class="text-xl">💼</span> <strong class="text-slate-700 w-24">Vendedor:</strong> <input type="text" id="mc-vend" class="font-semibold text-slate-600 w-full bg-transparent outline-none border-none input-editable" readonly></p>
+                <p class="flex items-center gap-3"><span class="text-xl">🎂</span> <strong class="text-slate-700 w-24">Nacimiento:</strong> <input type="text" id="mc-cumple" class="font-semibold text-slate-600 w-full bg-transparent outline-none border-none input-editable" placeholder="MM-DD" readonly></p>
+                <p class="flex items-center gap-3"><span class="text-xl">📅</span> <strong class="text-slate-700 w-24">Alta:</strong> <span id="mc-alta" class="font-semibold text-slate-600"></span></p>
+                
+                <div class="flex items-center justify-between pt-3 border-t border-slate-200 mt-2">
+                    <div class="flex items-center gap-2"><span class="text-xl">💳</span> <strong class="text-slate-700">Crédito:</strong></div>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="mc-dias-credito" class="w-16 p-2 border border-slate-300 rounded-lg outline-none font-bold bg-white text-slate-700 shadow-sm text-center input-editable" readonly>
+                        <span class="font-bold text-slate-500 text-xs">Días</span>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="btn-guardar-cliente" onclick="guardarEdicionCliente()" class="hidden w-full bg-blue-600 hover:bg-blue-700 text-white font-black py-4 rounded-xl mt-4 shadow-lg transition text-lg mb-3">💾 Guardar Cambios</button>
+            <a id="btn-whatsapp" href="#" target="_blank" class="block text-center w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black py-4 rounded-xl shadow-lg transition transform hover:-translate-y-1 text-lg">💬 Enviar WhatsApp</a>
+        </div>
+    </div>
+    
+    <div id="modal-detalle-boleta" class="modal-fondo hidden">
+        <div class="bg-white p-8 rounded-3xl shadow-2xl max-w-2xl w-full m-4 relative border-t-8 border-blue-600">
+            <button onclick="cerrarModalDetalleBoleta()" class="absolute top-5 right-5 text-slate-400 font-black hover:text-rose-500 text-2xl transition">✕</button>
+            <div class="mb-6 border-b border-slate-100 pb-4">
+                <h3 class="text-2xl font-black text-slate-800 mb-1">Detalle de Transacción</h3>
+                <p class="text-sm font-black text-blue-600 uppercase tracking-widest" id="md-boleta-id"></p>
+            </div>
+            <div class="grid grid-cols-2 gap-4 mb-6 text-sm bg-slate-50 p-4 rounded-xl shadow-inner border border-slate-200">
+                <p><strong class="text-slate-500">Cliente:</strong> <span id="md-cliente" class="font-bold text-slate-800"></span></p>
+                <p><strong class="text-slate-500">Fecha:</strong> <span id="md-fecha" class="font-bold text-slate-800"></span></p>
+                <p><strong class="text-slate-500">Vendedor:</strong> <span id="md-vendedor" class="font-bold text-slate-800"></span></p>
+                <p><strong class="text-slate-500">Estado Pago:</strong> <span id="md-estado-pago" class="font-bold text-slate-800 uppercase"></span></p>
+                <p class="col-span-2"><strong class="text-slate-500">Estado Envío:</strong> <span id="md-estado-envio" class="font-bold text-slate-800 uppercase"></span></p>
+            </div>
+            <h4 class="font-black text-slate-700 mb-3 border-b pb-2">Artículos Facturados</h4>
+            <div class="contenedor-tabla max-h-60 border border-slate-200 rounded-xl overflow-hidden shadow-sm mb-6"><table class="w-full text-left border-collapse text-sm bg-white"><thead class="bg-slate-800 text-white uppercase tracking-wider text-xs"><tr><th class="p-3">Cant.</th><th class="p-3">Descripción</th><th class="p-3 text-right">Precio Unit.</th><th class="p-3 text-right">Subtotal</th></tr></thead><tbody id="md-tabla-items"></tbody></table></div>
+            <div class="text-right border-t pt-4">
+                <p class="text-3xl font-black text-slate-800">Total: <span id="md-total" class="text-blue-700"></span></p>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-historial" class="modal-fondo hidden"><div class="bg-white p-8 rounded-3xl shadow-2xl max-w-2xl w-full m-4 relative border-t-8 border-slate-800"><div class="flex justify-between items-start mb-6 border-b border-slate-100 pb-4"><div><h3 class="text-2xl font-black text-slate-800 mb-1">Historial Operativo</h3><p class="text-sm font-black text-blue-600 uppercase tracking-widest" id="mh-negocio"></p></div><button onclick="cerrarModalHistorial()" class="text-slate-400 font-black hover:text-rose-500 text-2xl transition">✕</button></div><div class="contenedor-tabla max-h-80 border border-slate-200 rounded-xl shadow-sm mb-6"><table class="w-full text-left border-collapse text-sm bg-white"><thead class="bg-slate-100 sticky top-0 shadow-sm text-slate-600 uppercase tracking-wider text-xs"><tr><th class="p-4">Boleta / Emisión</th><th class="p-4">Fase Logística</th><th class="p-4 text-center">Estado Pago</th><th class="p-4 text-right">Monto Facturado</th></tr></thead><tbody id="tabla-historial-body"></tbody></table></div><div class="bg-rose-50 border border-rose-200 p-4 rounded-xl flex justify-between items-center shadow-inner"><p class="text-sm font-black text-rose-800 uppercase tracking-wider flex items-center gap-2"><span class="text-xl">⚠️</span> Saldo Deudor Pendiente:</p><span id="mh-saldo" class="text-2xl font-black text-rose-600"></span></div></div></div>
+
+    <div id="modal-enviar-pdf" class="modal-fondo hidden"><div class="bg-white p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center m-4 relative overflow-hidden border-t-8 border-emerald-500"><div class="text-6xl mb-4 mt-2">✅</div><h3 class="text-2xl font-black text-slate-800 mb-3 leading-tight">¡Venta Guardada!</h3><p class="text-sm text-slate-500 mb-8 font-semibold bg-slate-50 p-4 rounded-xl border border-slate-100">¿Deseás descargar el comprobante en PDF oficial y abrir WhatsApp para enviarle el enlace de seguimiento al cliente?</p><div class="flex flex-col gap-3"><button onclick="enviarPdfCliente()" class="w-full py-4 bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl font-black shadow-lg transition transform hover:-translate-y-1 text-lg flex justify-center items-center gap-2">📄 Descargar y Enviar 💬</button><button onclick="cerrarModalPdf()" class="w-full py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl font-bold transition">Cerrar ventana</button></div></div></div>
+
+    <div id="modal-confirmacion" class="modal-fondo hidden"><div class="bg-white p-8 rounded-3xl shadow-2xl max-w-sm w-full text-center m-4 border-t-8 border-rose-600"><div class="text-6xl mb-4">⚠️</div><h3 class="text-2xl font-black text-slate-800 mb-3 leading-tight">¿Eliminar Producto?</h3><p class="text-sm text-slate-500 font-semibold mb-8">Esta acción borrará el artículo del catálogo de ventas para siempre.</p><div class="flex gap-3 justify-center"><button onclick="cerrarModalConfirmacion()" class="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-bold transition w-1/2">Cancelar</button><button id="btn-confirmar-eliminar" class="px-6 py-3 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-black shadow-lg transition transform hover:-translate-y-1 w-1/2">Borrar 🔥</button></div></div></div>
+
+    <script src="app.js"></script>
+</body>
+</html>

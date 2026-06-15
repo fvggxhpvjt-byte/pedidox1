@@ -1,0 +1,69 @@
+/* Custom Scrollbar Premium para Tablas */
+.contenedor-tabla { overflow-x: auto; }
+.contenedor-tabla::-webkit-scrollbar { height: 8px; width: 8px; }
+.contenedor-tabla::-webkit-scrollbar-track { background: #f8fafc; border-radius: 4px; }
+.contenedor-tabla::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+.contenedor-tabla::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+/* Animaciones Fluidas de Interfaz */
+.animar-aparicion { animation: aparecer 0.25s ease-out forwards; }
+@keyframes aparecer { 
+    from { opacity: 0; transform: translateY(-8px); } 
+    to { opacity: 1; transform: translateY(0); } 
+}
+
+/* Modales con desenfoque de fondo */
+.modal-fondo { 
+    position: fixed; inset: 0; background-color: rgba(15, 23, 42, 0.7); 
+    display: flex; align-items: center; justify-content: center; 
+    z-index: 100; backdrop-filter: blur(5px); 
+}
+
+/* Panel Desplegable de Notificaciones */
+.notificaciones-panel { 
+    position: absolute; right: 0; top: 100%; margin-top: 0.5rem; width: 340px; 
+    max-height: 420px; overflow-y: auto; background: white; 
+    border-radius: 1rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1); 
+    z-index: 50; display: none; color: #1e293b; border: 1px solid #e2e8f0;
+}
+.notificaciones-panel.show { display: block; animation: aparecer 0.2s ease-out forwards; }
+
+/* Timeline Tracker del Cliente (Estilo Moderno) */
+.timeline-step { position: relative; padding-left: 2.5rem; margin-bottom: 2rem; }
+.timeline-step::before { 
+    content: ''; position: absolute; left: 0.5rem; top: 0.2rem; width: 1.2rem; height: 1.2rem; 
+    border-radius: 50%; background-color: #cbd5e1; border: 3px solid white; box-shadow: 0 0 0 2px #cbd5e1; z-index: 10; transition: all 0.3s ease;
+}
+.timeline-step::after { 
+    content: ''; position: absolute; left: 1.05rem; top: 1.4rem; width: 2px; height: calc(100% + 0.6rem); 
+    background-color: #cbd5e1; z-index: 5; transition: all 0.3s ease;
+}
+.timeline-step:last-child::after { display: none; }
+
+/* Dinámica de estados del envío */
+.timeline-step.active::before { background-color: #eab308; box-shadow: 0 0 0 3px #fef08a; border-color: #eab308; }
+.timeline-step.completed::before { background-color: #10b981; box-shadow: 0 0 0 2px #10b981; border-color: #10b981;}
+.timeline-step.completed::after { background-color: #10b981; }
+
+/* Tooltips de Información Analítica */
+.tooltip { position: relative; cursor: help; }
+.tooltip .tooltip-text {
+    visibility: hidden; width: max-content; max-width: 400px;
+    background-color: #1e293b; color: #f8fafc; text-align: left;
+    border-radius: 8px; padding: 12px; position: absolute;
+    z-index: 100; bottom: 115%; left: 50%; transform: translateX(-50%);
+    opacity: 0; transition: opacity 0.2s ease-in-out; font-size: 0.75rem; white-space: pre-wrap;
+    box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3); pointer-events: none; font-weight: 500;
+}
+.tooltip .tooltip-text::after {
+    content: ""; position: absolute; top: 100%; left: 50%;
+    margin-left: -5px; border-width: 5px; border-style: solid; border-color: #1e293b transparent transparent transparent;
+}
+.tooltip:hover .tooltip-text { visibility: visible; opacity: 1; }
+
+/* Inputs en modo Edición (Ficha Cliente) */
+.input-editable { transition: all 0.2s ease-in-out; }
+
+.hidden { display: none !important; }
+.block { display: block !important; }
+#preview-logo { max-height: 80px; object-fit: contain; border-radius: 8px; }
